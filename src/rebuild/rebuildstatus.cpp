@@ -9,6 +9,7 @@
 #include <KPluginMetaData>
 
 #include <QCoreApplication>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QPluginLoader>
@@ -106,10 +107,16 @@ QString packageDir()
     return QStringLiteral(SIRKEL_REBUILD_DATADIR);
 }
 
+QString aurPackage()
+{
+    QFile file(packageDir() + QStringLiteral("/aur-package"));
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()).trimmed() : QString();
+}
+
 bool canRebuild()
 {
 #if SIRKEL_HAS_REBUILD_HELPER
-    return QFileInfo::exists(packageDir() + QStringLiteral("/PKGBUILD"));
+    return !aurPackage().isEmpty();
 #else
     return false;
 #endif
@@ -129,7 +136,7 @@ RebuildPaths defaultPaths()
 {
     const QString cache = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/sirkel");
     return {
-        .packageDir = packageDir(),
+        .snapshotUrl = QStringLiteral("https://aur.archlinux.org/cgit/aur.git/snapshot/%1.tar.gz").arg(aurPackage()),
         .buildDir = cache + QStringLiteral("/rebuild"),
         .lockFile = cache + QStringLiteral("/rebuild.lock"),
         .logFile = cache + QStringLiteral("/rebuild.log"),
@@ -164,7 +171,7 @@ QString rebuildScript(const RebuildPaths &paths)
         "if ! flock -n 9; then\n"
         "    printf '%s\\n' %2\n"
         "else\n"
-        "    rm -rf %3 && mkdir -p %3 && cp %4/* %3/ && cd %3 &&\n"
+        "    rm -rf %3 && mkdir -p %3 && curl -fsSL %4 | tar -xz -C %3 --strip-components=1 && cd %3 &&\n"
         "        SHELL=/bin/sh script --quiet --return --command 'makepkg -si' %5\n"
         "    status=$?\n"
         "    echo\n"
@@ -179,7 +186,7 @@ QString rebuildScript(const RebuildPaths &paths)
     return script.arg(shellQuote(paths.lockFile),
                       shellQuote(busy),
                       shellQuote(paths.buildDir),
-                      shellQuote(paths.packageDir),
+                      shellQuote(paths.snapshotUrl),
                       shellQuote(paths.logFile),
                       shellQuote(done),
                       shellQuote(failed),

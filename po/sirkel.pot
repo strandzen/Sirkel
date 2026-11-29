@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sirkel\n"
 "Report-Msgid-Bugs-To: https://github.com/strandzen/Sirkel/issues\n"
-"POT-Creation-Date: 2026-11-09 20:12+0100\n"
+"POT-Creation-Date: 2026-11-29 18:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -97,24 +97,24 @@ msgid ""
 "the next login."
 msgstr ""
 
-#: src/rebuild/rebuildstatus.cpp:149
+#: src/rebuild/rebuildstatus.cpp:156
 #, kde-format
 msgid "A rebuild is already running in another window."
 msgstr ""
 
-#: src/rebuild/rebuildstatus.cpp:150
+#: src/rebuild/rebuildstatus.cpp:157
 #, kde-format
 msgid "Sirkel is rebuilt. Log out and back in to start it."
 msgstr ""
 
-#: src/rebuild/rebuildstatus.cpp:151
+#: src/rebuild/rebuildstatus.cpp:158
 #, kde-format
 msgid ""
 "The rebuild didn't finish. Everything above is also saved in %1, which you "
 "can attach to a bug report at %2."
 msgstr ""
 
-#: src/rebuild/rebuildstatus.cpp:154
+#: src/rebuild/rebuildstatus.cpp:161
 #, kde-format
 msgid "Press Enter to close this window."
 msgstr ""

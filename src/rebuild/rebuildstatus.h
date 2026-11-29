@@ -52,11 +52,14 @@ QString statusName(EffectStatus status);
 // The login notification: only when Sirkel is turned on and won't load.
 bool shouldNotify(const QString &builtFor, const QString &installed, bool enabled);
 
-// Where a package install keeps the PKGBUILD it was built from (and the
-// files it needs). Only packages install it: its presence is what tells a
-// package install from a `cmake --install`.
+// Where a package install says which AUR package it is: a file
+// `aur-package` holding its name (sirkel or sirkel-git). Only the packages
+// install it: its presence is what tells a package install from a
+// `cmake --install`.
 QString packageDir();
-// A PKGBUILD in packageDir() and sirkel-rebuild built.
+// That name, empty if there's none.
+QString aurPackage();
+// An AUR package name in packageDir() and sirkel-rebuild built.
 bool canRebuild();
 // What base-devel brings that makepkg and the build need: fakeroot,
 // binutils, make and a C++ compiler. Looked for directly rather than asking
@@ -64,9 +67,11 @@ bool canRebuild();
 // became a package) don't have although every tool is there.
 bool hasBuildTools();
 
-// ~/.cache/sirkel: the build folder, the lock and the log.
+// What a rebuild fetches (the AUR package's current snapshot: its PKGBUILD
+// and files) and where it works (~/.cache/sirkel: the build folder, the
+// lock and the log).
 struct RebuildPaths {
-    QString packageDir;
+    QString snapshotUrl;
     QString buildDir;
     QString lockFile;
     QString logFile;
@@ -78,9 +83,9 @@ RebuildPaths defaultPaths();
 QString shellQuote(const QString &value);
 
 // The script the terminal runs: takes the lock (or says a rebuild is
-// already running), copies the PKGBUILD into a clean build folder, runs
-// `makepkg -si` with its output also saved to the log, says how it went and
-// waits for Enter so the window stays open.
+// already running), downloads the package's snapshot into a clean build
+// folder, runs `makepkg -si` with its output also saved to the log, says
+// how it went and waits for Enter so the window stays open.
 QString rebuildScript(const RebuildPaths &paths);
 
 // KTerminalLauncherJob keeps Konsole (--noclose) and xterm (-hold) open

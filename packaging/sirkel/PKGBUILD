@@ -13,7 +13,7 @@ pkgdesc="Loop-inspired directional window snapping for KDE Plasma (KWin effect)"
 arch=('x86_64' 'aarch64')
 url="https://github.com/strandzen/Sirkel"
 license=('GPL-2.0-or-later')
-depends=('kwin' 'qt6-base' 'qt6-declarative' 'kconfig' 'kcolorscheme' 'kcoreaddons'
+depends=('kwin' 'qt6-base' 'qt6-declarative' 'hicolor-icon-theme' 'kconfig' 'kcolorscheme' 'kcoreaddons'
          'kglobalaccel' 'ki18n' 'kcmutils' 'kwindowsystem' 'kirigami' 'kdeclarative'
          'knotifications' 'kio' 'kservice')
 makedepends=('cmake' 'extra-cmake-modules' 'vulkan-headers')
@@ -43,8 +43,7 @@ package() {
   DESTDIR="$pkgdir" cmake --install build
   # KWin only loads effects built for its exact version: remind to rebuild.
   install -Dm644 sirkel-rebuild.hook "$pkgdir/usr/share/libalpm/hooks/sirkel-rebuild.hook"
-  # The PKGBUILD this package was built from (not the source's copy, which
-  # can point at an older release), for sirkel-rebuild's Rebuild button:
-  # it builds again from a copy in ~/.cache/sirkel/rebuild.
-  install -Dm644 -t "$pkgdir/usr/share/sirkel/rebuild" "$startdir/PKGBUILD" sirkel-rebuild.hook
+  # Which AUR package this is, for sirkel-rebuild's Rebuild button: it
+  # downloads that package's current snapshot from the AUR and builds it.
+  printf '%s\n' "$pkgname" | install -Dm644 /dev/stdin "$pkgdir/usr/share/sirkel/rebuild/aur-package"
 }

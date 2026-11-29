@@ -20,28 +20,45 @@ class RebuildTest : public QObject
     Q_OBJECT
 
 private:
-    // A package folder with a PKGBUILD, and a fake makepkg on PATH that
-    // prints its arguments and the folder it runs in, then exits with
-    // $FAKE_STATUS.
+    // An AUR snapshot (a PKGBUILD and the hook in a sirkel/ folder, as the
+    // AUR packs them), a fake curl on PATH that serves it and records the
+    // URL it was asked for, and a fake makepkg that prints its arguments
+    // and the folder it runs in, then exits with $FAKE_STATUS.
     struct Setup {
         QTemporaryDir dir;
         Rebuild::RebuildPaths paths;
         QString binDir;
+        QString root;
     };
     static void prepare(Setup &setup)
     {
         QVERIFY(setup.dir.isValid());
         // A space and a quote in the path: everything must be quoted.
         const QString root = setup.dir.path() + QStringLiteral("/it's here");
-        QVERIFY(QDir().mkpath(root + QStringLiteral("/package")));
+        QVERIFY(QDir().mkpath(root + QStringLiteral("/snapshot/sirkel")));
         QVERIFY(QDir().mkpath(root + QStringLiteral("/bin")));
-        writeFile(root + QStringLiteral("/package/PKGBUILD"), "pkgname=sirkel\n");
-        writeFile(root + QStringLiteral("/package/sirkel-rebuild.hook"), "[Trigger]\n");
+        writeFile(root + QStringLiteral("/snapshot/sirkel/PKGBUILD"), "pkgname=sirkel\n");
+        writeFile(root + QStringLiteral("/snapshot/sirkel/sirkel-rebuild.hook"), "[Trigger]\n");
+        QProcess tar;
+        tar.start(QStringLiteral("tar"),
+                  {QStringLiteral("-czf"),
+                   root + QStringLiteral("/sirkel.tar.gz"),
+                   QStringLiteral("-C"),
+                   root + QStringLiteral("/snapshot"),
+                   QStringLiteral("sirkel")});
+        QVERIFY(tar.waitForFinished() && tar.exitCode() == 0);
+        writeFile(root + QStringLiteral("/bin/curl"),
+                  QStringLiteral("#!/bin/sh\nprintf '%s\\n' \"$*\" > %1\ncat %2\n")
+                      .arg(Rebuild::shellQuote(root + QStringLiteral("/curl-args")), Rebuild::shellQuote(root + QStringLiteral("/sirkel.tar.gz")))
+                      .toUtf8());
         writeFile(root + QStringLiteral("/bin/makepkg"), "#!/bin/sh\necho \"fake makepkg $* in $(basename \"$PWD\")\"\nls\nexit \"${FAKE_STATUS:-0}\"\n");
-        QVERIFY(QFile::setPermissions(root + QStringLiteral("/bin/makepkg"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        for (const char *tool : {"curl", "makepkg"}) {
+            QVERIFY(QFile::setPermissions(root + QStringLiteral("/bin/") + QLatin1String(tool), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        }
         setup.binDir = root + QStringLiteral("/bin");
+        setup.root = root;
         setup.paths = {
-            .packageDir = root + QStringLiteral("/package"),
+            .snapshotUrl = QStringLiteral("https://aur.archlinux.org/cgit/aur.git/snapshot/sirkel.tar.gz"),
             .buildDir = root + QStringLiteral("/cache/rebuild"),
             .lockFile = root + QStringLiteral("/cache/rebuild.lock"),
             .logFile = root + QStringLiteral("/cache/rebuild.log"),
@@ -201,6 +218,8 @@ private Q_SLOTS:
 
         const QString output = run(setup);
         QVERIFY2(output.contains(QStringLiteral("fake makepkg -si in rebuild")), qPrintable(output));
+        // Downloaded from the AUR.
+        QVERIFY(readFile(setup.root + QStringLiteral("/curl-args")).contains(setup.paths.snapshotUrl));
         QVERIFY2(output.contains(QStringLiteral("Sirkel is rebuilt")), qPrintable(output));
         QVERIFY(output.contains(QStringLiteral("Press Enter")));
         QVERIFY(QFile::exists(setup.paths.buildDir + QStringLiteral("/PKGBUILD")));
@@ -221,6 +240,21 @@ private Q_SLOTS:
         QVERIFY2(output.contains(QStringLiteral("didn't finish")), qPrintable(output));
         QVERIFY(output.contains(setup.paths.logFile));
         QVERIFY(!output.contains(QStringLiteral("Sirkel is rebuilt")));
+    }
+
+    // No connection to the AUR: the rebuild says it didn't finish, and
+    // makepkg never runs.
+    void scriptReportsADownloadFailure()
+    {
+        if (!haveScriptTools()) {
+            QSKIP("script or flock (util-linux) not installed");
+        }
+        Setup setup;
+        prepare(setup);
+        writeFile(setup.binDir + QStringLiteral("/curl"), "#!/bin/sh\necho 'curl: (6) Could not resolve host' >&2\nexit 6\n");
+        const QString output = run(setup);
+        QVERIFY2(output.contains(QStringLiteral("didn't finish")), qPrintable(output));
+        QVERIFY(!output.contains(QStringLiteral("fake makepkg")));
     }
 
     void scriptRunsOnlyOnce()

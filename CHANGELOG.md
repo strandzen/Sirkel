@@ -4,6 +4,14 @@ All notable changes to Sirkel. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-29
+
+### Added
+- Sirkel is on the AUR: `sirkel` (releases) and `sirkel-git` (latest development version).
+
+### Changed
+- The Rebuild button downloads the package's current version from the AUR and builds that, instead of a copy of the PKGBUILD kept in the package. The packages now pass `namcap`.
+
 ## [0.6.0] - 2026-11-09
 
 ### Added
@@ -206,6 +214,7 @@ First versioned release.
 - Desktop, panels and other special windows are ignored.
 - GPL-2.0-or-later license.
 
+[0.6.1]: https://github.com/strandzen/Sirkel/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/strandzen/Sirkel/compare/v0.5.4...v0.6.0
 [0.5.4]: https://github.com/strandzen/Sirkel/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/strandzen/Sirkel/compare/v0.5.2...v0.5.3

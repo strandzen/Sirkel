@@ -7,7 +7,7 @@ Window tiling for KDE Plasma 6.7+ on Wayland, inspired by [Loop](https://github.
 
 Hold Caps Lock (via keyd) or your own key combination, move the mouse toward where you want the window, and let go. The window tiles to that half or quarter of the screen, or fills it if you stay near the middle of the ring. A small ring follows your direction and an outline shows where the window will go.
 
-This is version 0.6.0. It's early and I've only tested it on my own machine and in a VM, so settings may still change.
+This is version 0.6.1. It's early and I've only tested it on my own machine and in a VM, so settings may still change.
 
 > [!WARNING]
 > You have to rebuild Sirkel after every Plasma update, even small ones like 6.8.0 to 6.8.1. KWin refuses to load effects that were built for a different version. Sirkel tells you when, and can do it for you. See [Installation](#installation).
@@ -40,13 +40,13 @@ This is version 0.6.0. It's early and I've only tested it on my own machine and 
 
 ### 1. Build and install
 
-On Arch and Arch-based systems, build the package. For the latest release, run this in `packaging/sirkel`:
+On Arch and Arch-based systems, install it from the AUR:
 
 ```sh
-makepkg -si
+yay -S sirkel
 ```
 
-Run it in `packaging/sirkel-git` instead for the latest development version from GitHub.
+or `sirkel-git` for the latest development version (`paru` works the same way).
 
 On other systems:
 
@@ -92,7 +92,7 @@ Sirkel needs a rebuild. When it does, a notification tells you, both at login an
 
 Sirkel keeps working until you log out, so rebuilding right after the update means it never stops working.
 
-If you built with CMake, run `cmake --build build` and `sudo cmake --install build` again instead.
+Your AUR helper doesn't do this by itself; to rebuild from the terminal instead, run `yay -S sirkel --rebuild` (or `sirkel-git`). If you built with CMake, run `cmake --build build` and `sudo cmake --install build` again.
 
 ## Usage
 

@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 Strandzen <strandzen@gmail.com>
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+# Publishes each release to the AUR package `sirkel`: the version from the
+# release tag, a new checksum for its source tarball and a fresh .SRCINFO,
+# pushed to aur.archlinux.org/sirkel.git. (`sirkel-git` builds the latest
+# commit by itself and needs no update.)
+#
+# Needs two repository secrets: AUR_SSH_PRIVATE_KEY (a private key whose
+# public key is in the AUR account) and AUR_EMAIL (the email for the AUR
+# commit). The action is pinned to a commit because it gets that key.
+name: AUR
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (without the v)"
+        required: true
+
+jobs:
+  aur:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set the version
+        run: |
+          version="${{ github.event.inputs.version || github.event.release.tag_name }}"
+          version="${version#v}"
+          sed -i "s/^pkgver=.*/pkgver=$version/; s/^pkgrel=.*/pkgrel=1/" packaging/sirkel/PKGBUILD
+          grep -E '^pkg(ver|rel)=' packaging/sirkel/PKGBUILD
+
+      - name: Publish to the AUR
+        uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
+        with:
+          pkgname: sirkel
+          pkgbuild: ./packaging/sirkel/PKGBUILD
+          assets: ./packaging/sirkel/sirkel-rebuild.hook
+          updpkgsums: true
+          commit_username: Strandzen
+          commit_email: ${{ secrets.AUR_EMAIL }}
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: "Update to ${{ github.event.inputs.version || github.event.release.tag_name }}"
