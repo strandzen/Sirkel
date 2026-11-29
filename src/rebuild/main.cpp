@@ -173,7 +173,7 @@ void notifyRebuildNeeded(const QString &builtFor, const QString &installed, bool
             startRebuild();
         });
     } else if (Rebuild::canRebuild()) {
-        text += QLatin1Char(' ') + i18n("To rebuild it, first install the build tools: sudo pacman -S --needed base-devel");
+        text += QLatin1Char(' ') + i18n("To rebuild it, first install the build tools: sudo pacman -S --needed base-devel git");
     }
     notification->setText(text);
     KNotificationAction *open = notification->addDefaultAction(i18n("Open settings"));

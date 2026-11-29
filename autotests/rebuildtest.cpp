@@ -20,10 +20,10 @@ class RebuildTest : public QObject
     Q_OBJECT
 
 private:
-    // An AUR snapshot (a PKGBUILD and the hook in a sirkel/ folder, as the
-    // AUR packs them), a fake curl on PATH that serves it and records the
-    // URL it was asked for, and a fake makepkg that prints its arguments
-    // and the folder it runs in, then exits with $FAKE_STATUS.
+    // An AUR package (a PKGBUILD and the hook), a fake git on PATH whose
+    // clone copies it into the target folder and records its arguments, and
+    // a fake makepkg that prints its arguments and the folder it runs in,
+    // then exits with $FAKE_STATUS.
     struct Setup {
         QTemporaryDir dir;
         Rebuild::RebuildPaths paths;
@@ -39,26 +39,19 @@ private:
         QVERIFY(QDir().mkpath(root + QStringLiteral("/bin")));
         writeFile(root + QStringLiteral("/snapshot/sirkel/PKGBUILD"), "pkgname=sirkel\n");
         writeFile(root + QStringLiteral("/snapshot/sirkel/sirkel-rebuild.hook"), "[Trigger]\n");
-        QProcess tar;
-        tar.start(QStringLiteral("tar"),
-                  {QStringLiteral("-czf"),
-                   root + QStringLiteral("/sirkel.tar.gz"),
-                   QStringLiteral("-C"),
-                   root + QStringLiteral("/snapshot"),
-                   QStringLiteral("sirkel")});
-        QVERIFY(tar.waitForFinished() && tar.exitCode() == 0);
-        writeFile(root + QStringLiteral("/bin/curl"),
-                  QStringLiteral("#!/bin/sh\nprintf '%s\\n' \"$*\" > %1\ncat %2\n")
-                      .arg(Rebuild::shellQuote(root + QStringLiteral("/curl-args")), Rebuild::shellQuote(root + QStringLiteral("/sirkel.tar.gz")))
+        // git clone [options] URL DIR: the last argument is the folder.
+        writeFile(root + QStringLiteral("/bin/git"),
+                  QStringLiteral("#!/bin/sh\nprintf '%s\\n' \"$*\" > %1\nfor last; do :; done\nmkdir -p \"$last\" && cp %2/* \"$last\"/\n")
+                      .arg(Rebuild::shellQuote(root + QStringLiteral("/git-args")), Rebuild::shellQuote(root + QStringLiteral("/snapshot/sirkel")))
                       .toUtf8());
         writeFile(root + QStringLiteral("/bin/makepkg"), "#!/bin/sh\necho \"fake makepkg $* in $(basename \"$PWD\")\"\nls\nexit \"${FAKE_STATUS:-0}\"\n");
-        for (const char *tool : {"curl", "makepkg"}) {
+        for (const char *tool : {"git", "makepkg"}) {
             QVERIFY(QFile::setPermissions(root + QStringLiteral("/bin/") + QLatin1String(tool), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
         }
         setup.binDir = root + QStringLiteral("/bin");
         setup.root = root;
         setup.paths = {
-            .snapshotUrl = QStringLiteral("https://aur.archlinux.org/cgit/aur.git/snapshot/sirkel.tar.gz"),
+            .repoUrl = QStringLiteral("https://aur.archlinux.org/sirkel.git"),
             .buildDir = root + QStringLiteral("/cache/rebuild"),
             .lockFile = root + QStringLiteral("/cache/rebuild.lock"),
             .logFile = root + QStringLiteral("/cache/rebuild.log"),
@@ -172,8 +165,9 @@ private Q_SLOTS:
         tool("fakeroot");
         tool("strip");
         tool("make");
-        QVERIFY(!Rebuild::hasBuildTools());
         tool("c++");
+        QVERIFY(!Rebuild::hasBuildTools());
+        tool("git");
         QVERIFY(Rebuild::hasBuildTools());
         qputenv("PATH", path);
     }
@@ -218,8 +212,9 @@ private Q_SLOTS:
 
         const QString output = run(setup);
         QVERIFY2(output.contains(QStringLiteral("fake makepkg -si in rebuild")), qPrintable(output));
-        // Downloaded from the AUR.
-        QVERIFY(readFile(setup.root + QStringLiteral("/curl-args")).contains(setup.paths.snapshotUrl));
+        // Cloned from the AUR.
+        QVERIFY(readFile(setup.root + QStringLiteral("/git-args")).contains(QStringLiteral("clone")));
+        QVERIFY(readFile(setup.root + QStringLiteral("/git-args")).contains(setup.paths.repoUrl));
         QVERIFY2(output.contains(QStringLiteral("Sirkel is rebuilt")), qPrintable(output));
         QVERIFY(output.contains(QStringLiteral("Press Enter")));
         QVERIFY(QFile::exists(setup.paths.buildDir + QStringLiteral("/PKGBUILD")));
@@ -251,7 +246,7 @@ private Q_SLOTS:
         }
         Setup setup;
         prepare(setup);
-        writeFile(setup.binDir + QStringLiteral("/curl"), "#!/bin/sh\necho 'curl: (6) Could not resolve host' >&2\nexit 6\n");
+        writeFile(setup.binDir + QStringLiteral("/git"), "#!/bin/sh\necho 'fatal: unable to access the AUR' >&2\nexit 128\n");
         const QString output = run(setup);
         QVERIFY2(output.contains(QStringLiteral("didn't finish")), qPrintable(output));
         QVERIFY(!output.contains(QStringLiteral("fake makepkg")));

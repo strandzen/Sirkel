@@ -90,7 +90,7 @@ FormPage {
             Layout.fillWidth: true
             visible: kcm.effectStatus === "rebuild" && kcm.canRebuild && !kcm.hasBuildTools
             wrapMode: Text.WordWrap
-            text: i18n("To rebuild Sirkel from here, first install the build tools: sudo pacman -S --needed base-devel")
+            text: i18n("To rebuild Sirkel from here, first install the build tools: sudo pacman -S --needed base-devel git")
         }
 
         QQC2.TextArea {

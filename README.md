@@ -7,7 +7,7 @@ Window tiling for KDE Plasma 6.7+ on Wayland, inspired by [Loop](https://github.
 
 Hold Caps Lock (via keyd) or your own key combination, move the mouse toward where you want the window, and let go. The window tiles to that half or quarter of the screen, or fills it if you stay near the middle of the ring. A small ring follows your direction and an outline shows where the window will go.
 
-This is version 0.6.1. It's early and I've only tested it on my own machine and in a VM, so settings may still change.
+This is version 0.6.2. It's early and I've only tested it on my own machine and in a VM, so settings may still change.
 
 > [!WARNING]
 > You have to rebuild Sirkel after every Plasma update, even small ones like 6.8.0 to 6.8.1. KWin refuses to load effects that were built for a different version. Sirkel tells you when, and can do it for you. See [Installation](#installation).
@@ -88,7 +88,7 @@ Caps Lock won't work as Caps Lock anymore after this. The About page shows wheth
 
 ### After every Plasma update
 
-Sirkel needs a rebuild. When it does, a notification tells you, both at login and right after the update. Click it to open the About page, or click **Rebuild now** to start straight away: a terminal opens, builds and installs Sirkel (you need `base-devel`, and you'll be asked for your password). Then log out and back in.
+Sirkel needs a rebuild. When it does, a notification tells you, both at login and right after the update. Click it to open the About page, or click **Rebuild now** to start straight away: a terminal opens, builds and installs Sirkel (you need `base-devel` and `git`, and you'll be asked for your password). Then log out and back in.
 
 Sirkel keeps working until you log out, so rebuilding right after the update means it never stops working.
 

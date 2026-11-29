@@ -61,17 +61,18 @@ QString packageDir();
 QString aurPackage();
 // An AUR package name in packageDir() and sirkel-rebuild built.
 bool canRebuild();
-// What base-devel brings that makepkg and the build need: fakeroot,
-// binutils, make and a C++ compiler. Looked for directly rather than asking
-// pacman for base-devel, which systems that got it as a group (before it
-// became a package) don't have although every tool is there.
+// What a rebuild needs: from base-devel fakeroot, binutils, make and a C++
+// compiler, and git to fetch the package from the AUR. Looked for directly
+// rather than asking pacman for base-devel, which systems that got it as a
+// group (before it became a package) don't have although every tool is
+// there.
 bool hasBuildTools();
 
-// What a rebuild fetches (the AUR package's current snapshot: its PKGBUILD
-// and files) and where it works (~/.cache/sirkel: the build folder, the
-// lock and the log).
+// What a rebuild fetches (the AUR package's git repository: its current
+// PKGBUILD and files; the AUR doesn't serve downloadable snapshots) and
+// where it works (~/.cache/sirkel: the build folder, the lock and the log).
 struct RebuildPaths {
-    QString snapshotUrl;
+    QString repoUrl;
     QString buildDir;
     QString lockFile;
     QString logFile;
@@ -83,7 +84,7 @@ RebuildPaths defaultPaths();
 QString shellQuote(const QString &value);
 
 // The script the terminal runs: takes the lock (or says a rebuild is
-// already running), downloads the package's snapshot into a clean build
+// already running), clones the package from the AUR into a clean build
 // folder, runs `makepkg -si` with its output also saved to the log, says
 // how it went and waits for Enter so the window stays open.
 QString rebuildScript(const RebuildPaths &paths);

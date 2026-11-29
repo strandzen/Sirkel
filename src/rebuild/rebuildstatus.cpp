@@ -124,7 +124,7 @@ bool canRebuild()
 
 bool hasBuildTools()
 {
-    for (const char *tool : {"fakeroot", "strip", "make", "c++"}) {
+    for (const char *tool : {"fakeroot", "strip", "make", "c++", "git"}) {
         if (QStandardPaths::findExecutable(QString::fromLatin1(tool)).isEmpty()) {
             return false;
         }
@@ -136,7 +136,7 @@ RebuildPaths defaultPaths()
 {
     const QString cache = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/sirkel");
     return {
-        .snapshotUrl = QStringLiteral("https://aur.archlinux.org/cgit/aur.git/snapshot/%1.tar.gz").arg(aurPackage()),
+        .repoUrl = QStringLiteral("https://aur.archlinux.org/%1.git").arg(aurPackage()),
         .buildDir = cache + QStringLiteral("/rebuild"),
         .lockFile = cache + QStringLiteral("/rebuild.lock"),
         .logFile = cache + QStringLiteral("/rebuild.log"),
@@ -171,7 +171,7 @@ QString rebuildScript(const RebuildPaths &paths)
         "if ! flock -n 9; then\n"
         "    printf '%s\\n' %2\n"
         "else\n"
-        "    rm -rf %3 && mkdir -p %3 && curl -fsSL %4 | tar -xz -C %3 --strip-components=1 && cd %3 &&\n"
+        "    rm -rf %3 && git clone --quiet --depth 1 %4 %3 && cd %3 &&\n"
         "        SHELL=/bin/sh script --quiet --return --command 'makepkg -si' %5\n"
         "    status=$?\n"
         "    echo\n"
@@ -186,7 +186,7 @@ QString rebuildScript(const RebuildPaths &paths)
     return script.arg(shellQuote(paths.lockFile),
                       shellQuote(busy),
                       shellQuote(paths.buildDir),
-                      shellQuote(paths.snapshotUrl),
+                      shellQuote(paths.repoUrl),
                       shellQuote(paths.logFile),
                       shellQuote(done),
                       shellQuote(failed),

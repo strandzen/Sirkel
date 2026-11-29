@@ -54,7 +54,8 @@ class SirkelConfigModule : public KQuickManagedConfigModule
     Q_PROPERTY(QString kwinInstalledVersion READ kwinInstalledVersion NOTIFY effectStatusChanged)
     Q_PROPERTY(QString effectStatus READ effectStatus NOTIFY effectStatusChanged)
     // The Rebuild button (sirkel-rebuild, src/rebuild/): only for package
-    // installs, which carry their PKGBUILD; base-devel is needed to build.
+    // installs, which name their AUR package; base-devel and git are
+    // needed to build.
     // The log is the last rebuild's output, empty if there was none.
     Q_PROPERTY(bool canRebuild READ canRebuild NOTIFY effectStatusChanged)
     Q_PROPERTY(bool hasBuildTools READ hasBuildTools NOTIFY effectStatusChanged)
